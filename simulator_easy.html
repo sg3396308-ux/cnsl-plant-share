@@ -2614,37 +2614,42 @@ document.addEventListener('click',e=>{if(e.target.closest('#ezBReset')){for(cons
 try{ezAuto();}catch(e){}
 function ezFlowHtml(){
   const F=S.flow||{},D=day();
+  const L=(ko,vi)=>'<span>'+ko+' · '+vi+'</span>';
   const t=x=>f1(x)+' t',rate=(m3h,rho)=>m3h>0.01?f1(m3h*rho)+' t/h':'';
   const box=(nm,val,sub)=>'<div class="fb"><span class="nm">'+nm+'</span><b class="t">'+val+'</b>'+(sub||'')+'</div>';
-  const arr=(txt,on,lab)=>'<div class="fa'+(on?' on':'')+'"><span class="ar">'+(on?'➜':'→')+'</span>'+(on?txt:'멈춤')+(lab?'<br>'+lab:'')+'</div>';
+  const arr=(txt,on,lab)=>'<div class="fa'+(on?' on':'')+'"><span class="ar">'+(on?'➜':'→')+'</span>'+(on?txt:L('멈춤','dừng'))+(lab?'<br>'+lab:'')+'</div>';
   const rxT=r=>r.oil*RHO_R+r.acid*RHO_A;
-  const rxs=RX.map(r=>r.tag+' '+t(rxT(r))+'<br><small>'+(RXST[r.st]?RXST[r.st].ko:r.st)+'</small>').join('<br>');
+  const rxs=RX.map(r=>r.tag+' '+t(rxT(r))+'<br><small>'+(RXST[r.st]?L(RXST[r.st].ko,RXST[r.st].vi):r.st)+'</small>').join('<br>');
   const topOn=!!F.top,topRate=topOn?(RX.find(r=>r.tag===F.top).st==='DIS_A1'?SP.disA1:SP.disA2):0;
   const rawA=TK['T-100A'].v*RHO_R,rawC=TK['T-100C'].v*RHO_R,t200=TK['T-200'].v*0.955,evm=S.ev.m;
   const pB=TK['T-100B'].v*RHO_P,pA=TK['T-300A'].v*RHO_P,t700=TK['T-700'].v*RHO_A,pit=(TK['T-400'].v+TK['T-500'].v+TK['T-600'].v)*RHO_SL;
+  const today=L('오늘','hôm nay')+' ';
+  const r7=S.r7.st==='IDLE'?L('대기','chờ'):S.r7.st==='WATER'?L('물 넣는 중','đang cho nước'):S.r7.st==='ACID'||S.r7.st==='ACIDIN'?L('황산 넣는 중','đang cho axit'):S.r7.st==='MIX'?L('섞는 중','đang trộn'):L('T-700으로 보내는 중','đang chuyển sang T-700');
   let h='<div class="fl">';
-  h+=box('원료 트럭','오늘 '+t(D.receipt_t),S.recv?'<small>옮겨 담는 중</small>':'');
+  h+=box(L('원료 트럭','Xe nguyên liệu'),today+t(D.receipt_t),S.recv?'<small>'+L('옮겨 담는 중','đang bơm vào bồn')+'</small>':'');
   h+=arr(rate(F.p100||0,RHO_R),(F.p100||0)>0.01,'P-100');
-  h+=box('원료 탱크','A '+t(rawA),'<small>C '+t(rawC)+' (바닥 약 9 t 포함)</small>');
+  h+=box(L('원료 탱크','Bồn nguyên liệu'),'A '+t(rawA),'<small>C '+t(rawC)+'<br>'+L('바닥 약 9 t 포함','gồm ~9 t dưới đáy')+'</small>');
   h+=arr(rate(F.feed||0,RHO_R),(F.feed||0)>0.01,F.to?'P-110 → '+F.to:'P-110');
-  h+=box('반응기',rxs,'<small>오늘 투입 '+t(D.raw_fed_m3*RHO_R)+'</small>');
-  h+=arr(topOn?f1(topRate*0.955)+' t/h':'',topOn,topOn?F.top+' 위층 기름':'위층 기름');
-  h+=box('중간 기름 통 T-200',t(t200),'<small>LT-200 고장 → 눈으로</small>');
+  h+=box(L('반응기','Bồn phản ứng'),rxs,'<small>'+today+t(D.raw_fed_m3*RHO_R)+'</small>');
+  h+=arr(topOn?f1(topRate*0.955)+' t/h':'',topOn,(topOn?F.top+' ':'')+L('위층 기름','dầu lớp trên'));
+  h+=box(L('중간 기름 통','Bể dầu trung gian')+' T-200',t(t200),'<small>'+L('LT-200 고장 → 눈으로','LT-200 hỏng → xem bằng mắt')+'</small>');
   h+=arr(rate(F.p200||0,0.955),(F.p200||0)>0.01,'P-200 → EV');
-  h+=box('탈수탱크 EV-200',t(evm),'<small>'+(EVSQ[S.ev.seq]?EVSQ[S.ev.seq].ko:S.ev.seq)+'<br>수분 '+f2(S.ev.mOut)+'%'+((F.evap||0)>0.001?' · 증기 '+f2(F.evap)+' t/h → S-200':'')+'</small>');
-  h+=arr(rate(F.p210||0,RHO_P),(F.p210||0)>0.01,F.dest&&F.dest!=='T-200'?'P-210 → '+F.dest:(F.dest==='T-200'?'수분 높음 → T-200':'P-210'));
-  h+=box('제품 탱크','B '+t(pB),'<small>A(T-300A) '+t(pA)+'<br>오늘 생산 '+t(D.f2_m3*RHO_P)+'</small>');
-  h+=arr(rate(F.p300||0,RHO_P),!!F.load,'P-300 출고');
-  h+=box('출고','오늘 '+t(D.load_t),'<small>누계 '+t(S.tot.load_t)+'</small>');
+  h+=box(L('탈수탱크','Bồn tách ẩm')+' EV-200',t(evm),'<small>'+(EVSQ[S.ev.seq]?L(EVSQ[S.ev.seq].ko,EVSQ[S.ev.seq].vi):S.ev.seq)+'<br>'+L('수분','ẩm')+' '+f2(S.ev.mOut)+'%'+((F.evap||0)>0.001?'<br>'+L('증기','hơi')+' '+f2(F.evap)+' t/h → S-200':'')+'</small>');
+  h+=arr(rate(F.p210||0,RHO_P),(F.p210||0)>0.01,F.dest==='T-200'?L('수분 높음 → T-200','ẩm cao → T-200'):(F.dest?'P-210 → '+F.dest:'P-210'));
+  h+=box(L('제품 탱크','Bồn thành phẩm'),'B '+t(pB),'<small>A (T-300A) '+t(pA)+'<br>'+L('오늘 생산','sản xuất hôm nay')+' '+t(D.f2_m3*RHO_P)+'</small>');
+  h+=arr(rate(F.p300||0,RHO_P),!!F.load,'P-300');
+  h+=box(L('출고','Xuất hàng'),today+t(D.load_t),'<small>'+L('누계','tổng')+' '+t(S.tot.load_t)+'</small>');
   h+='</div><div class="fl fl2">';
-  h+=box('묽은 산 T-700',t(t700),'<small>R-700: '+(S.r7.st==='IDLE'?'대기':S.r7.st==='WATER'?'물 넣는 중':S.r7.st==='ACID'||S.r7.st==='ACIDIN'?'황산 넣는 중':S.r7.st==='MIX'?'섞는 중':'T-700으로 보내는 중')+'</small>');
-  h+=arr(rate(F.acid||0,RHO_A),(F.acid||0)>0.01,'P-710 → 반응기');
-  h+=box('반응기 바닥 → 슬러지','',(F.bot?'<small>'+F.bot+' 바닥 밸브 열림</small>':'<small>지금 안 뺌</small>'));
+  h+=box(L('묽은 산','Axit loãng')+' T-700',t(t700),'<small>R-700: '+r7+'</small>');
+  h+=arr(rate(F.acid||0,RHO_A),(F.acid||0)>0.01,'P-710');
+  h+=box(L('반응기 바닥','Đáy bồn phản ứng'),'',F.bot?'<small>'+F.bot+' '+L('바닥 밸브 열림','van đáy mở')+'</small>':'<small>'+L('지금 안 뺌','không xả')+'</small>');
   h+=arr(F.bot?f1(SP.disSL*RHO_SL)+' t/h':'',!!F.bot,'→ T-400');
-  h+=box('슬러지 통 T-400~600',t(pit)+' / 320 t','<small>오늘 반출 '+t(D.sludge_t||0)+'</small>');
-  h+=arr(F.rec?'회수 중':'',!!F.rec,'위층 기름 → T-100C');
-  h+=box('회수유','누계 '+t(S.tot.rec_m3*RHO_R),'<small>T-100C로 돌아감</small>');
-  h+='</div>';return h;}function ezSummaryHtml(){
+  h+=box(L('슬러지 통','Bể bùn')+' T-400~600',t(pit)+' / 320 t','<small>'+L('오늘 반출','chở đi hôm nay')+' '+t(D.sludge_t||0)+'</small>');
+  h+=arr(F.rec?L('회수 중','đang thu hồi'):'',!!F.rec,'→ T-100C');
+  h+=box(L('회수유','Dầu thu hồi'),t(S.tot.rec_m3*RHO_R),'<small>'+L('누계, T-100C로 돌아감','tổng, về T-100C')+'</small>');
+  h+='</div>';return h;}
+
+function ezSummaryHtml(){
   const T0=S.ezT0||0,days=Math.max(1/24,(S.t-T0)/86400),tt=S.tot;
   if(S.t-T0<3600)return '<p class="empty">시간을 흐르게 하면 결과가 나옵니다 · Chạy thời gian để xem kết quả</p>';
   const raw=tt.raw_fed_t,prod=tt.f2_m3*RHO_P,ship=tt.load_t,rec=tt.rec_m3*RHO_R,loss1=tt.loss_tot_t;
@@ -2658,7 +2663,7 @@ function ezFlowHtml(){
   const lossPct=prodFinal>0&&raw>0?lossNet/prodFinal*100:null,loss1Pct=prodFinal>0?loss1/prodFinal*100:null;
   const hAl=ALM.filter(a=>a.sev==='H').length,wood=tt.steam_t/PAR.steamPerWood;
   const lv=(c,ok,warn)=>c===null?'':(c<=ok?'g':c<=warn?'a':'r');
-  const box=(cls,k,v,vi,why)=>'<div class="risk '+cls+'"><b class="h">'+k+': '+v+'</b>'+(why||'')+'<span class="vi">'+vi+'</span></div>';
+  const box=(cls,k,v,vi,why)=>'<div class="risk '+cls+'"><b class="h"><span>'+k+' · '+vi+'</span>: '+v+'</b>'+(why||'')+'</div>';
   const tgt=+(document.getElementById('ezTarget')||{}).value||0;
   const slCls=slMax>SLCAP?'r':settleDays<30?'a':'g';
   let h='<div class="chs" style="margin-bottom:12px">';
@@ -2792,16 +2797,16 @@ function narrate(){const now=performance.now();if(now-ezLast<900)return;ezLast=n
   const act=Object.values(almAct),hi=act.filter(a=>a.sev==='H');
   const box=(k,ic,ko,vi,extra)=>'<div class="nb"><div class="k">'+ic+' '+k+'</div>'+ko+'<span class="vi">'+vi+'</span>'+(extra||'')+'</div>';
   let H='';
-  RX.forEach(r=>{const t=rxTxt(r);H+=box(EZN[r.tag]+' ('+r.tag+')',t[0],t[1],t[2]);});
-  H+=box('탈수탱크 (EV-200)',evTxt[0],evTxt[1],evTxt[2]);
-  H+=box('원료 탱크 (T-100A+C)','🛢️','약 '+f0(raw)+' ㎥ 남음'+(rawP<15?' — <b style="color:#FF5A4E">곧 바닥나요, 원료 입고 필요</b>':''),'Còn ~'+f0(raw)+' ㎥',ezBar(rawP,'#A5702A'));
-  H+=box('중간 기름 통 (T-200)','🟡','약 '+f0(t2)+'% 차 있음'+(t2>85?' — 거의 꽉 참, 반응기가 못 뺄 수 있어요':t2<5?' — 거의 비어 탈수탱크에 보낼 기름이 없어요':''),'Đầy ~'+f0(t2)+'%',ezBar(t2,'#C8962A'));
-  H+=box('제품 탱크 (T-300A+T-100B)','✅','약 '+f0(prodV)+' ㎥ 들어 있음'+(prodP>85?' — 거의 꽉 참, 출고 필요':''),'Có ~'+f0(prodV)+' ㎥',ezBar(prodP,'#3CD24A'));
-  H+=box('슬러지 통 (T-400~600)','🟤','약 '+f0(slP)+'% 차 있음'+(slP>85?' — 거의 꽉 참! 기름이 덜 빠진 채로 내보내야 할 수 있어요(손실 증가)':''),'Đầy ~'+f0(slP)+'%',ezBar(slP,'#8a6a4f'));
-  H+=box('묽은 산 탱크 (T-700)','🧪','약 '+f0(t7)+'% 차 있음'+(t7<30?' — 곧 산을 새로 만들어야 해요(물 먼저, 황산 나중!)':''),'Đầy ~'+f0(t7)+'%',ezBar(t7,'#79B2CF'));
+  RX.forEach(r=>{const t=rxTxt(r);H+=box(EZN[r.tag]+' ('+r.tag+') · '+(r.tag==='R-110'?'Bồn phản ứng 1':'Bồn phản ứng 2'),t[0],t[1],t[2]);});
+  H+=box('탈수탱크 (EV-200) · Bồn tách ẩm',evTxt[0],evTxt[1],evTxt[2]);
+  H+=box('원료 탱크 (T-100A+C) · Bồn nguyên liệu','🛢️','약 '+f0(raw)+' ㎥ 남음'+(rawP<15?' — <b style="color:#FF5A4E">곧 바닥나요, 원료 입고 필요</b>':''),'Còn ~'+f0(raw)+' ㎥',ezBar(rawP,'#A5702A'));
+  H+=box('중간 기름 통 (T-200) · Bể dầu trung gian','🟡','약 '+f0(t2)+'% 차 있음'+(t2>85?' — 거의 꽉 참, 반응기가 못 뺄 수 있어요':t2<5?' — 거의 비어 탈수탱크에 보낼 기름이 없어요':''),'Đầy ~'+f0(t2)+'%',ezBar(t2,'#C8962A'));
+  H+=box('제품 탱크 (T-300A+T-100B) · Bồn thành phẩm','✅','약 '+f0(prodV)+' ㎥ 들어 있음'+(prodP>85?' — 거의 꽉 참, 출고 필요':''),'Có ~'+f0(prodV)+' ㎥',ezBar(prodP,'#3CD24A'));
+  H+=box('슬러지 통 (T-400~600) · Bể bùn','🟤','약 '+f0(slP)+'% 차 있음'+(slP>85?' — 거의 꽉 참! 기름이 덜 빠진 채로 내보내야 할 수 있어요(손실 증가)':''),'Đầy ~'+f0(slP)+'%',ezBar(slP,'#8a6a4f'));
+  H+=box('묽은 산 탱크 (T-700) · Bồn axit loãng','🧪','약 '+f0(t7)+'% 차 있음'+(t7<30?' — 곧 산을 새로 만들어야 해요(물 먼저, 황산 나중!)':''),'Đầy ~'+f0(t7)+'%',ezBar(t7,'#79B2CF'));
   const cl=CARDS.slice(0,5).map(c=>{const a=c.acts&&c.acts[c.def||0];return '<div style="margin:6px 0">• '+c.ko+(a?'<br><button class="btn ok" data-ezcard="'+c.id+'">'+a.ko+'<small>'+(a.vi||'')+'</small></button>':'')+'</div>';}).join('');
-  H+=box('사람이 할 일 '+(CARDS.length?'('+CARDS.length+'개)':''),'🧑‍🔧',CARDS.length?cl+(CARDS.length>5?'… 나머지는 아래 "할 일 카드"':''):'지금은 없어요. PLC가 자동으로 돌리는 중이에요.',CARDS.length?'Bấm nút để làm (nút = lựa chọn khuyến nghị)':'Không có việc; PLC đang tự chạy.');
-  H+='<div class="nb"><div class="k">📊 종합 결과</div>손실량·하루 생산량·슬러지 통 과부하 여부를 한눈에 · Hao hụt, sản lượng/ngày, bể bùn<div class="grp" style="margin-top:6px"><button class="btn ok" data-ez="sum">종합 결과 보기 (맨 아래)<small>Xem kết quả tổng hợp</small></button></div></div>';
+  H+=box('사람이 할 일 · Việc người làm'+(CARDS.length?' ('+CARDS.length+')':''),'🧑‍🔧',CARDS.length?cl+(CARDS.length>5?'… 나머지는 아래 "할 일 카드"':''):'지금은 없어요. PLC가 자동으로 돌리는 중이에요.',CARDS.length?'Bấm nút để làm (nút = lựa chọn khuyến nghị)':'Không có việc; PLC đang tự chạy.');
+  H+='<div class="nb"><div class="k">📊 종합 결과 · Kết quả tổng hợp</div>손실량·하루 생산량·슬러지 통 과부하 여부를 한눈에 · Hao hụt, sản lượng/ngày, bể bùn<div class="grp" style="margin-top:6px"><button class="btn ok" data-ez="sum">종합 결과 보기 (맨 아래)<small>Xem kết quả tổng hợp</small></button></div></div>';
   g.innerHTML=H;
   const hd=$('ezHead');let cls='g',msg='🟢 잘 돌아가고 있어요. 지켜보기만 하면 돼요.<span class="vi">Mọi thứ ổn, chỉ cần theo dõi.</span>';
   if(hi.length){cls='r';msg='🔴 빨간 경보 '+hi.length+'개: '+hi[0].ko+'<br>→ 아래 "경보 목록"과 "할 일 카드"를 먼저 보세요.<span class="vi">Có '+hi.length+' cảnh báo đỏ: '+hi[0].vi+'</span>';}
@@ -2838,4 +2843,72 @@ S.easy=true;route();requestAnimationFrame(frame);
  document.querySelectorAll('details.adv').forEach(d=>{if(d.id==='ezBasics')return;const s=d.querySelector('summary');if(!s)return;const t=s.textContent;
    const m=D.find(x=>t.includes(x[0]));if(!m)return;const p=document.createElement('div');p.className='ezq';p.innerHTML='<b>이게 뭐예요?</b> '+m[1]+'<span class="vi">'+m[2]+'</span>';d.parentNode.insertBefore(p,d);});
 })();
+</script>
+<script>
+/* language switch: show Korean only or Vietnamese only (owner 12-06). Works on the bilingual text the page already has:
+   - <span class="vi"> / Vietnamese-only <small> = Vietnamese part
+   - "한국어 · Tiếng Việt" inside one text = split on " · " */
+(function(){
+  const HAN=/[가-힣]/;
+  const VIC=/[ăâđêôơưàáạảãầấậẩẫằắặẳẵèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/i;
+  const VIW=/\b(Ca|Logic|Giờ|Mức|Loại|Ngày|Bồn|Dầu|Nước|Hơi|Bơm|Van|Xem|Chạy|Dừng|Chờ|Khách|Mẻ)\b/;
+  const isKo=s=>HAN.test(s), isVi=s=>!HAN.test(s)&&(VIC.test(s)||VIW.test(s));
+  let LANG='ko';try{LANG=localStorage.getItem('cnsl-lang')||'ko';}catch(e){}
+  const orig=new WeakMap(), wrote=new WeakMap();
+  const SKIP=n=>{for(let p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){const t=p.tagName;if(t==='svg'||t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='INPUT'||p.classList.contains('nolang'))return true;}return false;};
+  const viEl=e=>e.nodeType===1&&(e.classList.contains('vi')||(e.tagName==='SMALL'&&isVi(e.textContent)&&!isKo(e.textContent)));
+  function splitText(s){
+    if(s.indexOf(' · ')<0)return s;
+    const parts=s.split(' · ');if(!parts.some(isKo)||!parts.some(isVi))return s;
+    const keep=parts.filter(p=>LANG==='ko'?!isVi(p):!isKo(p));
+    return keep.join(' · ');}
+  function setText(n,v){if(n.data!==v){wrote.set(n,v);n.data=v;}}
+  function doText(n){
+    if(SKIP(n))return;
+    if(!orig.has(n)||wrote.get(n)!==n.data)orig.set(n,n.data);   // page wrote new text: that is the new original
+    let v=orig.get(n);
+    v=splitText(v);
+    // Vietnamese mode: a Korean text that sits right before its Vietnamese twin is hidden
+    if(LANG==='vi'&&isKo(v)&&!isVi(v)){
+      let s=n.nextSibling;while(s&&((s.nodeType===3&&!s.data.trim())||(s.nodeType===1&&s.tagName==='BR')))s=s.nextSibling;
+      if(s&&viEl(s))v='';}
+    setText(n,v);}
+  function doEl(e){
+    if(e.nodeType!==1||SKIP(e))return;
+    // inline Korean label before a .vi twin (e.g. <b>원료</b><span class=vi>)
+    if(viEl(e)){let p=e.previousSibling;while(p&&p.nodeType===3&&!p.data.trim())p=p.previousSibling;
+      if(p&&p.nodeType===1&&/^(B|STRONG|SPAN)$/.test(p.tagName)&&!viEl(p)&&isKo(p.textContent)&&!p.querySelector('button,input,select'))p.classList.toggle('lang-hide',LANG==='vi');}
+  }
+  function walk(root){
+    if(root.nodeType===3){doText(root);return;}
+    if(root.nodeType!==1||SKIP(root))return;
+    const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n=root;
+    const els=[],txt=[];
+    while(n){if(n.nodeType===3)txt.push(n);else{if(n.tagName==='svg'){n=nextSkip(tw);continue;}els.push(n);}n=tw.nextNode();}
+    els.forEach(doEl);txt.forEach(doText);}
+  function nextSkip(tw){let n=tw.currentNode;while(n&&!n.nextSibling)n=n.parentNode;return n?(tw.currentNode=n.nextSibling,n.nextSibling):null;}
+  function apply(){document.documentElement.setAttribute('data-lang',LANG);walk(document.body);
+    document.querySelectorAll('[data-setlang]').forEach(b=>b.classList.toggle('on',b.dataset.setlang===LANG));}
+  const mo=new MutationObserver(recs=>{
+    const set=new Set();for(const r of recs){if(r.type==='characterData')set.add(r.target);else r.addedNodes.forEach(a=>set.add(a));}
+    set.forEach(walk);mo.takeRecords();});
+  function start(){
+    const st=document.createElement('style');
+    st.textContent='.lang-hide{display:none!important}[data-lang="ko"] .vi{display:none!important}[data-lang="ko"] small.vionly{display:none!important}'+
+      '[data-lang="vi"] .vi{display:inline!important;color:inherit!important;font-size:inherit!important}[data-lang="vi"] div>.vi:only-child,[data-lang="vi"] p>.vi{display:block!important}'+
+      '.langsw{display:inline-flex;gap:0;border:2px solid #F2E22B;border-radius:6px;overflow:hidden;vertical-align:middle}.langsw button{font:inherit;font-size:.85rem;font-weight:700;border:0;padding:6px 12px;background:#2B3136;color:#E6EBEE;cursor:pointer}.langsw button.on{background:#F2E22B;color:#111}';
+    document.head.appendChild(st);
+    // Vietnamese-only <small> under Korean buttons/titles: hide in Korean mode
+    const markSmall=()=>{document.querySelectorAll('small').forEach(s=>{if(isVi(s.textContent)&&!isKo(s.textContent))s.classList.add('vionly');});document.querySelectorAll('span.lbl:not(.vi)').forEach(s=>{if(isVi(s.textContent)&&!isKo(s.textContent))s.classList.add('vi');});};
+    markSmall();
+    const sw='<span class="langsw nolang" role="group" aria-label="언어 · Ngôn ngữ"><button type="button" data-setlang="ko">한국어</button><button type="button" data-setlang="vi">Tiếng Việt</button></span>';
+    document.querySelectorAll('.bar .in').forEach(b=>b.insertAdjacentHTML('beforeend',sw));
+    const hh=document.querySelector('#vHome header');if(hh)hh.insertAdjacentHTML('afterbegin','<div style="margin-top:12px">'+sw+'</div>');
+    document.addEventListener('click',e=>{const b=e.target.closest('[data-setlang]');if(!b)return;LANG=b.dataset.setlang;try{localStorage.setItem('cnsl-lang',LANG);}catch(_){}
+      document.querySelectorAll('.lang-hide').forEach(x=>x.classList.remove('lang-hide'));apply();});
+    apply();mo.observe(document.body,{subtree:true,childList:true,characterData:true});
+    new MutationObserver(markSmall).observe(document.body,{subtree:true,childList:true});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+
 </script>
