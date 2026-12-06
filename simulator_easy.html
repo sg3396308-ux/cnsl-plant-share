@@ -283,7 +283,7 @@ textarea.lvin{min-height:70px;font-family:var(--f-mono)}
     <section class="panel">
       <h2 data-help="입력한 값에서 시작해 같은 공정 모델로 앞을 계산. 사람 할 일은 15분 안에 한다고 가정.|Tính tiếp từ số đã nhập bằng cùng mô hình; giả định việc người làm trong 15 phút.">② 앞으로 예측 · Dự báo <span class="flattag">표시만 · chỉ hiển thị</span></h2>
       <div class="tab" id="lvHz"><button class="btn on" data-hz="8">이번 교대 8시간<small>Ca này 8 giờ</small></button><button class="btn" data-hz="24">24시간<small>24 giờ</small></button><button class="btn" data-hz="72">72시간<small>72 giờ</small></button></div>
-      <div class="kpis" id="lvSum"></div>
+      <div class="kpis" id="lvSum"></div><div id="ezLvSum" style="margin-top:10px"></div>
       <h3 style="margin-top:12px">언제 무슨 일이 · Việc gì, khi nào</h3>
       <div class="scroll"><table class="t" style="min-width:520px"><thead><tr><th>시각 · Giờ</th><th>일 · Sự việc</th></tr></thead><tbody id="lvTimeline"></tbody></table></div>
     </section>
@@ -1326,7 +1326,7 @@ function buildMimic(){
   el('rect',{x:0,y:0,width:1280,height:860,fill:'#C3C3C3'});
   el('rect',{x:0,y:0,width:1280,height:32,fill:'#bdbdbd'});
   el('rect',{x:8,y:4,width:520,height:24,fill:'#fff',stroke:'#333'});
-  el('text',{x:268,y:21,class:'tx','font-size':13},'OVERVIEW · 전체 공정 · Toàn bộ quy trình (반자동 · bán tự động)');
+  el('text',{x:268,y:21,class:'tx','font-size':13},'OVERVIEW · 전체 공정 (반자동) · Toàn bộ quy trình (bán tự động)');
   REF.modeR=el('rect',{x:536,y:4,width:200,height:24,fill:'#8DC63F',stroke:'#333'});tx('modeTx',636,21,'tx','middle','');
   REF.gradeR=el('rect',{x:744,y:4,width:150,height:24,fill:'#fff',stroke:'#333'});tx('gradeTx',819,21,'tx','middle','');
   tx('clk',1120,21,'tx','middle','');
@@ -2279,7 +2279,7 @@ function renderWhatIf(){const a=LV.base,b=LV.wi;if(!b){$('lvCmp').innerHTML='<tr
     `F2 72 giờ ${d72>=0?'+':''}${f0(d72)} t, hao hụt ${dn>=0?'+':''}${f1(dn*100)}%p, ẩm ${f2(mo)}%, cảnh báo H ${b.hz[72].hAlarms}.`);}
 function renderLive(){const r=LV.base;if(!r)return;const hz=LV.hz;
   document.querySelectorAll('[data-hz]').forEach(b=>b.classList.toggle('on',+b.dataset.hz===hz));
-  $('lvSum').innerHTML=lvSumHtml(r,hz);$('lvTimeline').innerHTML=tlRows(r.trace,hz);$('lvActs').innerHTML=lvActsHtml(r,hz);
+  $('lvSum').innerHTML=lvSumHtml(r,hz);try{$('ezLvSum').innerHTML=ezLiveSumHtml(r,hz);}catch(e){$('ezLvSum').textContent=e.message;}$('lvTimeline').innerHTML=tlRows(r.trace,hz);$('lvActs').innerHTML=lvActsHtml(r,hz);
   const raw=r.hz[72].raw/3,firstH=r.trace.filter(x=>x.k==='alm'&&x.sev==='H'&&x.t<=24*3600);const seen=new Set();
   const hl=firstH.filter(x=>!seen.has(x.key)&&seen.add(x.key)).slice(0,6);
   $('lvWarn').innerHTML=sludgeWarnHTML(raw,'예측 72시간 평균')+(hl.length?`<h2>24시간 안에 생길 위험 · Rủi ro trong 24 giờ</h2><ul>${hl.map(x=>`<li><b>${tmh(x.t)}</b> ${esc(x.ko)}<span class="vi">${esc(x.vi)}</span></li>`).join('')}</ul>`:'');
@@ -2668,7 +2668,7 @@ function ezSummaryHtml(){
   const slCls=slMax>SLCAP?'r':settleDays<30?'a':'g';
   let h='<div class="chs" style="margin-bottom:12px">';
   h+=box(lv(lossPct,5,5.5),'순 손실 (회수 끝난 뒤 예상)',lossPct===null?'—':f1(lossPct)+'% ('+f1(lossNet)+' t)','Hao hụt ròng (sau thu hồi)','<br>반응기→슬러지 '+f1(loss1)+' t − 회수 가능 '+f1(recAll)+' t (건짐 '+f1(rec)+' + 대기 '+f1(recWait)+') + 탈수로 빠진 수분 '+f1(water)+' t. 기준 5% (제품 대비).');
-  h+=box(slCls,'슬러지 통',slMax>SLCAP?'과부하!':settleDays<30?'30일 못 버팀':'괜찮음','Bể bùn','<br>지금 '+f0(pit)+' t / 최대 '+f0(slMax)+' t / 한도 '+SLCAP+' t · 하루 '+f1(slDay)+' t씩 쌓임 → '+(settleDays>=999?'—':f0(settleDays)+'일이면 가득')+(settleDays<30?' (30일 침전 못 해서 기름 덜 빠진 슬러지를 내보내야 함 → 손실을 정확히 잴 수 없음)':''));
+  h+=box(slCls,'슬러지 통',slMax>SLCAP?'<span>과부하! · quá tải!</span>':settleDays<30?'<span>30일 못 버팀 · không đủ 30 ngày</span>':'<span>괜찮음 · ổn</span>','Bể bùn','<br>지금 '+f0(pit)+' t / 최대 '+f0(slMax)+' t / 한도 '+SLCAP+' t · 하루 '+f1(slDay)+' t씩 쌓임 → '+(settleDays>=999?'—':f0(settleDays)+'일이면 가득')+(settleDays<30?' (30일 침전 못 해서 기름 덜 빠진 슬러지를 내보내야 함 → 손실을 정확히 잴 수 없음)':''));
   h+=box(moist===null?'':moist<=lim?'g':'r','제품 수분',moist===null?'—':f2(moist)+'%','Ẩm thành phẩm','<br>고객 '+MODE.grade+' 기준 '+f2(lim)+'% 이하');
   if(tgt>0&&S.ezT0!=null){const doneAll=S.ezFills&&!S.ezFills.length&&RX.every(r=>r.st==='IDLE');
     h+=box(prodFinal>=tgt*0.99?'g':'a','생산 목표',f0(prod)+' / '+f0(tgt)+' t ('+f0(prod/tgt*100)+'%)','Mục tiêu','<br>'+(doneAll?'계획한 원료를 다 처리함. 남은 차이 = 탈수탱크·T-200 안 '+f0(inProc)+' t (다음 생산 때 나옴) + 슬러지 회수 대기 '+f0(recWait)+' t → 최종 예상 '+f0(prodFinal)+' t':'진행 중 · 최종 예상 '+f0(prodFinal)+' t'));}
@@ -2701,7 +2701,20 @@ function ezSummaryHtml(){
       row('순 손실','Hao hụt ròng','약 '+f0(lossNet/days*30)+' t')+
       row('슬러지 통','Bể bùn',slDay>0?(settleDays<30?'<b style="color:#FF5A4E">'+f0(settleDays)+'일 만에 320 t 가득 → 과부하</b>':'30일 동안 320 t 안 넘음 ('+f0(slDay*30)+' t)'):'—')+
       '</tbody></table>';}
-  return h;}let EZFC=null,EZHZ=24;
+  return h;}/* owner basis for every mode (training, live forecast, what-if): net 5 % + recoverable 2 %, tank bottom 9 t, EV-200 always ready */
+{const nt=0.05,rc=0.02,ms=0.013;PAR.lossPre=rc+nt/(1+nt)-(ms+0.0041);PAR.recBase=rc;}
+LIM.LO=9/(570*RHO_R)*100;S.ezAutoEv=true;
+function ezLiveSumHtml(r,hz){const x=r.hz[hz];if(!x)return '';const d=hz/24;
+  const prodDay=x.f2/d,rawDay=x.raw/d,lossPct=x.net/(1-x.net)*100,slDay=Math.max(0,(x.sl-x.sl0)/d),daysFull=slDay>0.05?Math.max(0,(320-x.sl)/slDay):999;
+  const cls=(v,a,b)=>v<=a?'g':v<=b?'a':'r';
+  const B=(c,ko,vi,v,why,whyVi)=>'<div class="risk '+c+'"><b class="h"><span>'+ko+' · '+vi+'</span>: '+v+'</b>'+(why?'<br>'+why+'<span class="vi">'+whyVi+'</span>':'')+'</div>';
+  let h='<h3 style="margin-top:6px">📊 종합 결과 (예측 '+hz+'시간) · Kết quả tổng hợp (dự báo '+hz+' giờ)</h3><div class="chs">';
+  h+=B(prodDay>=100?'g':'a','하루 생산','Sản lượng/ngày',f0(prodDay)+' t','원료 하루 '+f0(rawDay)+' t · 이 속도로 30일 '+f0(prodDay*30)+' t (월 목표 7,000 t의 '+f0(prodDay*30/70)+'%)','Nguyên liệu '+f0(rawDay)+' t/ngày · 30 ngày '+f0(prodDay*30)+' t');
+  h+=B(cls(lossPct,5,5.5),'순 손실 (회수 후)','Hao hụt ròng',f1(lossPct)+'%','기준 5% (제품 대비)','Chuẩn 5%');
+  h+=B(x.sl>320?'r':daysFull<30?'a':'g','슬러지 통','Bể bùn',x.sl>320?'<span>과부하! · quá tải!</span>':daysFull<30?'<span>'+f0(daysFull)+'일 뒤 가득 · đầy sau '+f0(daysFull)+' ngày</span>':'<span>괜찮음 · ổn</span>',f0(x.sl0)+' t → '+f0(x.sl)+' t / 320 t · 하루 '+f1(slDay)+' t'+(daysFull<30?' → 30일 침전 못 함, 기름 덜 빠진 슬러지 반출 위험':''),f0(x.sl)+' t / 320 t · '+f1(slDay)+' t/ngày');
+  h+=B(x.moist<=mLim()?'g':'r','제품 수분','Ẩm thành phẩm',f2(x.moist)+'%','고객 기준 '+f2(mLim())+'% 이하','Chuẩn ≤'+f2(mLim())+'%');
+  h+=B(x.hAlarms?'a':'g','위험 경보','Cảnh báo nguy hiểm',String(x.hAlarms),'아래 "언제 무슨 일이" 표에서 빨간 줄 확인','Xem dòng đỏ ở bảng bên dưới');
+  return h+'</div>';}let EZFC=null,EZHZ=24;
 function ezRestore(dst,src){for(const k of Object.keys(dst))delete dst[k];Object.assign(dst,src);}
 function ezForecast(){
   let sv;try{sv={b:structuredClone({S,TK,RX,PG,MODE,SP,ALM,almAct}),cards:CARDS.slice(),ct:CARDS.map(c=>c.t),seed,BASE,aid,cid,lotN,isoN,centN};}
@@ -2851,17 +2864,20 @@ S.easy=true;route();requestAnimationFrame(frame);
 (function(){
   const HAN=/[가-힣]/;
   const VIC=/[ăâđêôơưàáạảãầấậẩẫằắặẳẵèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/i;
-  const VIW=/\b(Ca|Logic|Giờ|Mức|Loại|Ngày|Bồn|Dầu|Nước|Hơi|Bơm|Van|Xem|Chạy|Dừng|Chờ|Khách|Mẻ)\b/;
+  const VIW=/\b(Ca|Logic|Giờ|Mức|Loại|Ngày|Bồn|Dầu|Nước|Hơi|Bơm|Van|Xem|Chạy|Dừng|Chờ|Khách|Mẻ|NL|TP)\b/;
   const isKo=s=>HAN.test(s), isVi=s=>!HAN.test(s)&&(VIC.test(s)||VIW.test(s));
   let LANG='ko';try{LANG=localStorage.getItem('cnsl-lang')||'ko';}catch(e){}
   const orig=new WeakMap(), wrote=new WeakMap();
-  const SKIP=n=>{for(let p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){const t=p.tagName;if(t==='svg'||t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='INPUT'||p.classList.contains('nolang'))return true;}return false;};
+  const SKIP=n=>{for(let p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){const t=p.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='INPUT'||p.classList.contains('nolang'))return true;}return false;};
   const viEl=e=>e.nodeType===1&&(e.classList.contains('vi')||(e.tagName==='SMALL'&&isVi(e.textContent)&&!isKo(e.textContent)));
   function splitText(s){
     if(s.indexOf(' · ')<0)return s;
     const parts=s.split(' · ');if(!parts.some(isKo)||!parts.some(isVi))return s;
-    const keep=parts.filter(p=>LANG==='ko'?!isVi(p):!isKo(p));
-    return keep.join(' · ');}
+    const out=[];let carry=[];
+    parts.forEach(p=>{const drop=LANG==='ko'?isVi(p):isKo(p);
+      if(drop){p.split(/\s+/).forEach(w=>{if(/\d/.test(w)&&!HAN.test(w))carry.push(w);});}   // keep numbers that rode on the dropped language (e.g. 'Lắng 19.0/20h')
+      else out.push(p);});
+    let r=out.join(' · ');carry=carry.filter(w=>r.indexOf(w)<0&&r.indexOf(w.replace(/[^\d.,]/g,''))<0);if(carry.length)r+=' '+carry.join(' ');return r;}
   function setText(n,v){if(n.data!==v){wrote.set(n,v);n.data=v;}}
   function doText(n){
     if(SKIP(n))return;
@@ -2884,12 +2900,13 @@ S.easy=true;route();requestAnimationFrame(frame);
     if(root.nodeType!==1||SKIP(root))return;
     const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n=root;
     const els=[],txt=[];
-    while(n){if(n.nodeType===3)txt.push(n);else{if(n.tagName==='svg'){n=nextSkip(tw);continue;}els.push(n);}n=tw.nextNode();}
+    while(n){if(n.nodeType===3)txt.push(n);else els.push(n);n=tw.nextNode();}
     els.forEach(doEl);txt.forEach(doText);}
   function nextSkip(tw){let n=tw.currentNode;while(n&&!n.nextSibling)n=n.parentNode;return n?(tw.currentNode=n.nextSibling,n.nextSibling):null;}
   function apply(){document.documentElement.setAttribute('data-lang',LANG);walk(document.body);
     document.querySelectorAll('[data-setlang]').forEach(b=>b.classList.toggle('on',b.dataset.setlang===LANG));}
-  const mo=new MutationObserver(recs=>{
+  let markSmall=()=>{};
+  const mo=new MutationObserver(recs=>{markSmall();
     const set=new Set();for(const r of recs){if(r.type==='characterData')set.add(r.target);else r.addedNodes.forEach(a=>set.add(a));}
     set.forEach(walk);mo.takeRecords();});
   function start(){
@@ -2899,7 +2916,7 @@ S.easy=true;route();requestAnimationFrame(frame);
       '.langsw{display:inline-flex;gap:0;border:2px solid #F2E22B;border-radius:6px;overflow:hidden;vertical-align:middle}.langsw button{font:inherit;font-size:.85rem;font-weight:700;border:0;padding:6px 12px;background:#2B3136;color:#E6EBEE;cursor:pointer}.langsw button.on{background:#F2E22B;color:#111}';
     document.head.appendChild(st);
     // Vietnamese-only <small> under Korean buttons/titles: hide in Korean mode
-    const markSmall=()=>{document.querySelectorAll('small').forEach(s=>{if(isVi(s.textContent)&&!isKo(s.textContent))s.classList.add('vionly');});document.querySelectorAll('span.lbl:not(.vi)').forEach(s=>{if(isVi(s.textContent)&&!isKo(s.textContent))s.classList.add('vi');});};
+    markSmall=()=>{document.querySelectorAll('small').forEach(s=>{if(isVi(s.textContent)&&!isKo(s.textContent))s.classList.add('vionly');});document.querySelectorAll('span.lbl:not(.vi),.kpi>span:not(.vi)').forEach(s=>{if(isVi(s.textContent)&&!isKo(s.textContent))s.classList.add('vi');});};
     markSmall();
     const sw='<span class="langsw nolang" role="group" aria-label="언어 · Ngôn ngữ"><button type="button" data-setlang="ko">한국어</button><button type="button" data-setlang="vi">Tiếng Việt</button></span>';
     document.querySelectorAll('.bar .in').forEach(b=>b.insertAdjacentHTML('beforeend',sw));
@@ -2907,7 +2924,7 @@ S.easy=true;route();requestAnimationFrame(frame);
     document.addEventListener('click',e=>{const b=e.target.closest('[data-setlang]');if(!b)return;LANG=b.dataset.setlang;try{localStorage.setItem('cnsl-lang',LANG);}catch(_){}
       document.querySelectorAll('.lang-hide').forEach(x=>x.classList.remove('lang-hide'));apply();});
     apply();mo.observe(document.body,{subtree:true,childList:true,characterData:true});
-    new MutationObserver(markSmall).observe(document.body,{subtree:true,childList:true});}
+}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 
