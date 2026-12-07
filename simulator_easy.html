@@ -1,5 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CNSL 공장 시뮬레이터 (쉬운 전체판)</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>CNSL 공장 시뮬레이터 (쉬운 전체판)</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Sans+KR:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
@@ -310,6 +309,12 @@ textarea.lvin{min-height:70px;font-family:var(--f-mono)}
       <div class="grp"><button class="btn" id="lvExp">입력+예측 내보내기 · Xuất nhập liệu + dự báo</button><button class="btn" id="lvCopy">복사 · Sao chép</button><span class="lbl" id="lvMsg"></span></div>
       <textarea id="lvTxt" readonly aria-label="내보내기 · Xuất" style="margin-top:8px"></textarea>
     </section>
+    <section class="panel" id="shSec" style="border:3px solid #7FB8E6">
+      <h2>⓪ 구글 시트 자동 기록 (하루 2번 06:00 · 18:00)<span class="vi">Tự động từ Google Sheet (2 lần/ngày 06:00, 18:00)</span></h2>
+      <p class="exp">"VIKO 생산·입출고 통합 2026" 시트의 원료 입고·제품 출고·황산·우드칩·슬러지 출고·시간별 운전 기록을 자동으로 가져옵니다. 기초재고를 잰 시각부터가 진짜 생산이고, 그때부터의 날짜별 값이 ⑦ 일치율과 ⑧ 학습에 들어갑니다.<span class="vi">Tự lấy nhập NL, xuất TP, axit, dăm gỗ, bùn và nhật ký theo giờ từ sheet "VIKO 생산·입출고 통합 2026". Sản xuất thật tính từ lúc đo tồn kho đầu kỳ; số theo ngày từ đó vào ⑦ độ khớp và ⑧ học.</span></p>
+      <div id="shLive"></div>
+      <div class="grp" style="margin-top:8px"><button class="btn ok" id="shFill">시트 값으로 ① 입력칸 채우기<small>Điền ô ① bằng số trong sheet</small></button><span class="lbl" id="shMsg"></span></div>
+    </section>
     <section class="panel" id="lkSec">
       <h2 data-help="3단계 엑셀의 '연동 · Liên kết' 시트에서 날마다의 실제 값을 읽어 저장합니다. 이 값으로 예측이 얼마나 맞았는지 보고(⑦), 모델을 고칩니다(⑧).|Đọc số thực mỗi ngày từ sheet 'Liên kết' của Excel Stage 3 và lưu lại; dùng để xem độ khớp (⑦) và học (⑧).">⑥ 실제 데이터 연동 · Liên kết số liệu thực</h2>
       <p id="lkStore" class="lbl"></p>
@@ -422,6 +427,8 @@ textarea.lvin{min-height:70px;font-family:var(--f-mono)}
     <button class="btn" id="ezTruck">원료 트럭 1대 오게 하기<small>Gọi 1 xe nguyên liệu</small></button></div>
     <span class="vi" style="color:inherit;font-size:.82rem">원료 탱크가 12.5%(약 68 t) 아래로 내려가면 안전장치가 펌프를 멈춥니다. 그래서 위 원료 칸에는 실제로 쓰는 양만 넣고, 바닥 잔량(기준값)은 시작할 때 자동으로 더해 줍니다. · Bồn dưới 12,5% thì bơm dừng (an toàn): Phần đáy được tự cộng thêm khi bắt đầu.</span>
   </div>
+  <div class="nb" style="border:2px solid #7FB8E6"><div class="k">📥 실제 공장 기록으로 연습 (구글 시트)<span class="vi">Luyện bằng số liệu thật (Google Sheet)</span></div><div id="shTrain"></div>
+    <div class="grp" style="margin-top:6px"><button class="btn ok" id="shTrainFill">실제 값으로 시작 조건 채우기<small>Điền điều kiện bắt đầu bằng số thật</small></button><span class="lbl" id="shTMsg"></span></div></div>
   <div class="nb" id="ezSteps" hidden></div>
   <div class="nb" style="border:2px solid #7FB8E6">
     <div class="k">📈 지금 상태에서 앞으로 예측 · Dự báo từ trạng thái hiện tại</div>
@@ -2402,7 +2409,7 @@ async function savePrediction(){if(!LV.base){lkMsg('먼저 예측을 계산하�
 function aVal(a,k){if(k==='ev_tp')return a.ev_feed_m3h!=null&&a.ev_hours!=null?a.ev_feed_m3h*a.ev_hours:null;return typeof a[k]==='number'?a[k]:null;}
 function pVal(p,k){if(k==='ev_tp')return p.ev_feed_m3h!=null&&p.ev_hours!=null?p.ev_feed_m3h*p.ev_hours:null;return typeof p[k]==='number'?p[k]:null;}
 function scoreDay(a,pd){const errs={};let sw=0,se=0;for(const m of MK){const av=aVal(a,m[0]),pv=pVal(pd,m[0]);if(av==null||pv==null)continue;const sg=(pv-av)/Math.max(Math.abs(av),m[2]);const e=Math.min(1,Math.abs(sg));errs[m[0]]={a:av,p:pv,e,sg};sw+=m[1];se+=m[1]*e;}return sw?{errs,match:100*(1-se/sw)}:null;}
-function matchRows(){const out=[];for(const d of Object.keys(LK.actuals).sort()){const a=LK.actuals[d];let best=null;
+function matchRows(){const out=[];const AAx=Object.assign({},window.SHEET_ACT||{},LK.actuals);for(const d of Object.keys(AAx).sort()){const a=AAx[d];let best=null;
   for(const id in LK.preds){const p=LK.preds[id];const pd=p&&p.days&&p.days[d];if(!pd||!(pd.hours>=23))continue;if(!(String(p.createdAt).slice(0,16)<d+' 00:00'))continue;if(!best||String(p.createdAt)>String(best.p.createdAt))best={p,pd,id};}
   if(!best)continue;const sc=scoreDay(a,best.pd);if(sc)out.push(Object.assign({d,a,pd:best.pd,pv:best.p.paramsVersion||0},sc));}return out;}
 /* --- learning: bounded updates toward fitted values --- */
@@ -2452,14 +2459,14 @@ function tdRow(cells,cls){const tr=document.createElement('tr');cells.forEach((c
 function fillBody(id,rows,empty){const tb=$(id);if(!tb)return;tb.textContent='';if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent=empty;tr.appendChild(td);tb.appendChild(tr);return;}rows.forEach(r=>tb.appendChild(r));}
 const n1=v=>v==null?null:f1(v),n0=v=>v==null?null:f0(v);
 function lkRender(){if(!$('lkStore'))return;
-  const na=Object.keys(LK.actuals).length,np=Object.keys(LK.preds).length;
+  const AAx=Object.assign({},window.SHEET_ACT||{},LK.actuals);const na=Object.keys(AAx).length,np=Object.keys(LK.preds).length;
   const st=LK.mode==='init'?'저장소 연결 중… · Đang kết nối kho…':LK.mode==='local'?'이 브라우저에만 저장 · chỉ lưu trên trình duyệt này (공유 저장소 없음 — 다른 기기와 안 나눠짐)':
     (LK.slow?'공유 저장소가 아직 답하지 않음 — 보이는 값이 오래됐을 수 있음 · Kho chung chưa phản hồi':'공유 저장소 연결됨 (모든 기기 같음) · Đã kết nối kho chung')+(LK.ro||!LK.owner?' — 보기만 가능 (주인만 저장) · chỉ xem':'');
   $('lkStore').textContent=`${st} · 실제 ${na}일 · 기록된 예측 ${np}개 · 모델 v${pver()}`;
   $('lkLocal').hidden=LK.mode!=='local';
   const canW=!(LK.ro||(LK.mode==='db'&&!LK.owner));['lkSavePred','lrApply','lrUndo'].forEach(id=>{if($(id))$(id).disabled=!canW;});$('lkFile').disabled=!canW;
-  const ds=Object.keys(LK.actuals).sort().slice(-14).reverse();
-  fillBody('lkTbl',ds.map(d=>{const a=LK.actuals[d];return tdRow([d,n1(a.raw_fed_t),n1(a.product_made_t),a.net_loss_pct==null?null:f2(a.net_loss_pct),n0(a.firewood_use_kg),n0(a.kwh),n1(a.closure_pct)],['m','n','n','n','n','n','n']);}),'아직 없음 — "엑셀 불러오기"를 누르세요 · Chưa có — bấm "Nhập file Excel"');
+  const ds=Object.keys(AAx).sort().slice(-14).reverse();
+  fillBody('lkTbl',ds.map(d=>{const a=AAx[d];return tdRow([d,n1(a.raw_fed_t),n1(a.product_made_t),a.net_loss_pct==null?null:f2(a.net_loss_pct),n0(a.firewood_use_kg),n0(a.kwh),n1(a.closure_pct)],['m','n','n','n','n','n','n']);}),'아직 없음 — "엑셀 불러오기"를 누르세요 · Chưa có — bấm "Nhập file Excel"');
   renderMatch();renderLearn();}
 function renderMatch(){const M=matchRows();const last=M.slice(-30);
   if(!M.length){$('mSum').innerHTML=rkBox('a','아직 비교할 날이 없습니다. ① 예측을 "기록"하고, 다음 날 이후의 실제 값을 엑셀로 불러오면 계산됩니다.','Chưa có ngày để so sánh: lưu dự báo, rồi nhập số thực của các ngày sau.');}
@@ -2837,6 +2844,48 @@ let last=performance.now(),acc=0,lastR=0;
 function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(ROUTE==='train'&&!S.paused){acc+=dt*S.speed;let n=0;while(acc>=DT&&n<400){step();acc-=DT;n++;}if(n>=400)acc=0;}
   if(now-lastR>250){render();lastR=now;}requestAnimationFrame(frame);}
+
+/* N. Google sheet layer (inside the main scope: uses $, TK, SP, RHO_R, runLive, ezAuto, lkRender) */
+window.SHEET={"syncedAt":"2026-12-07 11:28","sheet":{"id":"1eZGBuUcu2IQPutG4Hyt0hWTwHkW9HRc5-CcQ7j5WKu4","title":"VIKO 생산·입출고 통합 2026"},"receiptsFrom":"2026-12-05","baseline":null,"receipts":[{"d":"2026-12-05","t":"11:40","who":"Hưng Lộc Phát","kg":29110,"car":"60H07999","no":"N04978-051226"}],"products":[],"acid":[],"wood":[],"sludge":[],"log":[],"daily":{}};
+window.SHEET_ACT=(function(){const o={};const b=window.SHEET.baseline;if(!b)return o;for(const d in window.SHEET.daily)if(d>=String(b.at).slice(0,10))o[d]=window.SHEET.daily[d];return o;})();
+(function(){
+const S_=window.SHEET,kg=v=>(v/1000).toLocaleString('ko-KR',{maximumFractionDigits:2}),e_=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dd=d=>d?d.slice(5).replace('-','/'):'';
+function tbl(head,rows){if(!rows.length)return '';return '<div class="scroll"><table class="t" style="min-width:420px"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i>1&&/^[\d.,]+$/.test(String(c))?' class="n"':'')+'>'+e_(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function sum(a){return a.reduce((s,x)=>s+x.kg,0);}
+function baseHtml(){const b=S_.baseline;
+  if(!b)return '<div class="head a" style="margin:6px 0">⏳ 기초재고 측정 전 — 아직 진짜 생산 시작 전입니다. 지금은 재가동 뒤 들어온 원료 입고 '+S_.receipts.length+'건만 넣어 두었습니다. 기초재고를 재면 그 시각부터 모든 기록이 쌓입니다.<span class="vi">Chưa đo tồn kho đầu kỳ: chưa bắt đầu sản xuất thật. Hiện chỉ có '+S_.receipts.length+' chuyến nhập NL sau khi chạy lại. Đo tồn kho xong thì mọi số liệu được ghi từ lúc đó.</span></div>';
+  const t=b.tanks||{};return '<div class="head g" style="margin:6px 0">✅ 기초재고 '+e_(String(b.at).replace('T',' '))+' — 이때부터 진짜 생산<span class="vi">Tồn kho đầu kỳ '+e_(String(b.at).replace('T',' '))+': sản xuất thật tính từ đây</span></div>'+
+    tbl(['탱크 · Bồn','m³'],Object.keys(t).map(k=>[k,t[k]]));}
+function render(){const L=$('shLive'),T=$('shTrain');
+  const when=S_.syncedAt?('마지막 가져온 시각 '+S_.syncedAt+' · 다음: 06:00 / 18:00<span class="vi">Lấy lần cuối '+S_.syncedAt+'; lần sau 06:00 / 18:00</span>'):'아직 가져온 적 없음<span class="vi">Chưa lấy lần nào</span>';
+  const R=S_.receipts,avg=R.length?sum(R)/R.length/1000:null;
+  let hL='<p class="lbl">'+when+'</p>'+baseHtml();
+  hL+='<h3>원료 입고 (재가동 뒤) · Nhập NL (sau khi chạy lại) — '+R.length+'대 · '+kg(sum(R))+' t</h3>'+(tbl(['날짜 · Ngày','시각 · Giờ','공급업체 · NCC','t','차량 · Xe','계근표 · Phiếu'],R.slice(-20).reverse().map(x=>[dd(x.d),x.t,x.who,kg(x.kg),x.car,x.no]))||'<p class="empty">없음 · Không có</p>');
+  [['products','제품 출고','Xuất TP'],['acid','황산','Axit'],['wood','우드칩','Dăm gỗ'],['sludge','슬러지 출고','Xuất bùn']].forEach(k=>{const a=S_[k[0]]||[];
+    hL+='<h3>'+k[1]+' · '+k[2]+' — '+a.length+'대 · '+kg(sum(a))+' t</h3>'+(tbl(['날짜 · Ngày','시각 · Giờ','업체 · Đối tác','t'],a.slice(-10).reverse().map(x=>[dd(x.d),x.t,x.who,kg(x.kg)]))||'<p class="empty">기초재고 뒤 기록 없음 · Chưa có từ đầu kỳ</p>');});
+  const lg=S_.log||[];hL+='<h3>시간별 운전 기록 (최근) · Nhật ký theo giờ — '+lg.length+'줄</h3>'+(tbl(['날짜','시각','T-100C m³','T-700 m³','T-200 m³','제품탱크 m³','EV %','R-110','R-120','EV 수분 %'],lg.slice(-8).reverse().map(x=>[dd(x.d),x.t,x.T100C,x.T700,x.T200,x.prod,x.ev,x.R110,x.R120,x.moist].map(v=>v==null?'—':v)))||'<p class="empty">기초재고 뒤 기록 없음 · Chưa có từ đầu kỳ</p>');
+  const nd=Object.keys(window.SHEET_ACT).length;hL+='<p class="lbl">⑦·⑧에 들어간 날 · Số ngày vào ⑦⑧: '+nd+'일 (제품 생산·원료 투입은 탱크 높이 변화로 낸 추정값 · SX và NL nạp là ước tính từ mức bồn)</p>';
+  if(L)L.innerHTML=hL;
+  let hT=baseHtml()+'<p>재가동 뒤 실제 원료 트럭 <b>'+R.length+'대</b>, 합계 <b>'+kg(sum(R))+' t</b>'+(avg?', 1대 평균 <b>'+avg.toFixed(1)+' t</b>':'')+'. 모델 값(손실·EV 처리량 등)은 실제 생산 모드의 ⑧ 학습 결과를 같이 씁니다.<span class="vi">Sau khi chạy lại: '+R.length+' xe NL, tổng '+kg(sum(R))+' t'+(avg?', TB '+avg.toFixed(1)+' t/xe':'')+'. Tham số mô hình dùng chung kết quả học ⑧ của chế độ sản xuất thực.</span></p>';
+  if(T)T.innerHTML=hT;}
+function lastLog(k){const a=S_.log||[];for(let i=a.length-1;i>=0;i--)if(a[i][k]!=null)return a[i];return null;}
+function fillLive(){const set=(k,v)=>{const el=$('lv_'+k);if(el&&v!=null&&isFinite(v))el.value=String(Math.round(v*10)/10);};let n=0,src=[];
+  const b=S_.baseline;if(b&&b.tanks){const t=b.tanks;['T-100A','T-100B','T-100C','T-300A','T-700','T-400','T-500','T-600'].forEach(k=>{if(t[k]!=null){set(k,+t[k]);n++;}});
+    if(t['T-200']!=null){set('T-200_pct',+t['T-200']/TK['T-200'].cap*100);n++;}if(t['R-110']!=null){set('R-110_v',+t['R-110']);n++;}if(t['R-120']!=null){set('R-120_v',+t['R-120']);n++;}src.push('기초재고 · tồn đầu kỳ');}
+  const m=[['T100C','T-100C',v=>v],['T700','T-700',v=>v],['T200','T-200_pct',v=>v/TK['T-200'].cap*100],['prod','T-300A',v=>v],['ev','ev_m',v=>v/100*SP.evCap],['R110','R-110_v',v=>v],['R120','R-120_v',v=>v]];
+  let lt=null;m.forEach(x=>{const r=lastLog(x[0]);if(r){set(x[1],x[2](r[x[0]]));n++;if(!lt||(r.d+r.t)>lt)lt=r.d+' '+r.t;}});if(lt)src.push('운전 기록 '+lt+' · nhật ký');
+  if(!n){$('shMsg').textContent='채울 값이 아직 없습니다 (기초재고 측정 전) · Chưa có số để điền (chưa đo tồn đầu kỳ)';return;}
+  $('shMsg').textContent=n+'칸 채움 ('+src.join(', ')+') — 제품탱크 합계는 T-300A 칸에 넣었어요 · Đã điền '+n+' ô';runLive();}
+function fillTrain(){const R=S_.receipts,msg=[];const set=(id,v)=>{const el=$(id);if(el&&v!=null&&isFinite(v)){el.value=String(Math.round(v*10)/10);return true;}return false;};
+  if(R.length&&set('ezBTruck',sum(R)/R.length/1000))msg.push('트럭 1대 · 1 xe');
+  try{if(typeof ezAuto==='function')ezAuto();}catch(_){}   // target-based numbers first, then the measured tanks on top
+  const b=S_.baseline;if(b&&b.tanks){const t=b.tanks;if(set('ezRawT',t['T-100A']!=null?+t['T-100A']*RHO_R:null))msg.push('T-100A');if(set('ezRawC',t['T-100C']!=null?+t['T-100C']*RHO_R:null))msg.push('T-100C');if(set('ezT700',t['T-700']!=null?+t['T-700']:null))msg.push('T-700');}
+  $('shTMsg').textContent=(msg.length?'채움 · Đã điền: '+msg.join(', ')+'. 위 "초기화 · 처음부터 시작"을 누르면 이 값으로 시작해요 · Bấm "Làm lại từ đầu" để bắt đầu.':'채울 값 없음 · Không có số')+(b?'':' (기초재고 측정 뒤에는 탱크 양도 채워져요 · Sau khi đo tồn đầu kỳ sẽ điền cả lượng bồn)');}
+document.addEventListener('click',e=>{const t=e.target.closest('#shFill,#shTrainFill');if(!t)return;if(t.id==='shFill')fillLive();else fillTrain();});
+function go(){const st=document.createElement('style');st.textContent='#shSec .head{font-size:1.05rem;font-weight:700;padding:10px 14px;border-radius:8px;border-left:8px solid}#shSec .head.g{background:#1E3A28;border-color:#3CD24A}#shSec .head.a{background:#3E3416;border-color:#F2C12B}';document.head.appendChild(st);render();try{if(typeof lkRender==='function')lkRender();}catch(_){}}
+go();
+})();
 S.easy=true;route();requestAnimationFrame(frame);
 })();
 </script>
