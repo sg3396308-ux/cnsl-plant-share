@@ -2846,7 +2846,7 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(now-lastR>250){render();lastR=now;}requestAnimationFrame(frame);}
 
 /* N. Google sheet layer (inside the main scope: uses $, TK, SP, RHO_R, runLive, ezAuto, lkRender) */
-window.SHEET={"syncedAt":"2026-12-07 11:28","sheet":{"id":"1eZGBuUcu2IQPutG4Hyt0hWTwHkW9HRc5-CcQ7j5WKu4","title":"VIKO 생산·입출고 통합 2026"},"receiptsFrom":"2026-12-05","baseline":null,"receipts":[{"d":"2026-12-05","t":"11:40","who":"Hưng Lộc Phát","kg":29110,"car":"60H07999","no":"N04978-051226"}],"products":[],"acid":[],"wood":[],"sludge":[],"log":[],"daily":{}};
+window.SHEET={"syncedAt":"2026-12-07 16:59","sheet":{"id":"1eZGBuUcu2IQPutG4Hyt0hWTwHkW9HRc5-CcQ7j5WKu4","title":"VIKO 생산·입출고 통합 2026"},"receiptsFrom":"2026-12-05","baseline":null,"receipts":[{"d":"2026-12-05","t":"11:40","kg":29110},{"d":"2026-12-07","t":"","kg":0}],"products":[],"acid":[],"wood":[],"sludge":[],"log":[],"daily":{},"pub":true};
 window.SHEET_ACT=(function(){const o={};const b=window.SHEET.baseline;if(!b)return o;for(const d in window.SHEET.daily)if(d>=String(b.at).slice(0,10))o[d]=window.SHEET.daily[d];return o;})();
 (function(){
 const S_=window.SHEET,kg=v=>(v/1000).toLocaleString('ko-KR',{maximumFractionDigits:2}),e_=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2861,9 +2861,9 @@ function render(){const L=$('shLive'),T=$('shTrain');
   const when=S_.syncedAt?('마지막 가져온 시각 '+S_.syncedAt+' · 다음: 06:00 / 18:00<span class="vi">Lấy lần cuối '+S_.syncedAt+'; lần sau 06:00 / 18:00</span>'):'아직 가져온 적 없음<span class="vi">Chưa lấy lần nào</span>';
   const R=S_.receipts,avg=R.length?sum(R)/R.length/1000:null;
   let hL='<p class="lbl">'+when+'</p>'+baseHtml();
-  hL+='<h3>원료 입고 (재가동 뒤) · Nhập NL (sau khi chạy lại) — '+R.length+'대 · '+kg(sum(R))+' t</h3>'+(tbl(['날짜 · Ngày','시각 · Giờ','공급업체 · NCC','t','차량 · Xe','계근표 · Phiếu'],R.slice(-20).reverse().map(x=>[dd(x.d),x.t,x.who,kg(x.kg),x.car,x.no]))||'<p class="empty">없음 · Không có</p>');
+  hL+='<h3>원료 입고 (재가동 뒤) · Nhập NL (sau khi chạy lại) — '+R.length+'대 · '+kg(sum(R))+' t</h3>'+(S_.pub?tbl(['날짜 · Ngày','시각 · Giờ','t'],R.slice(-20).reverse().map(x=>[dd(x.d),x.t,kg(x.kg)])):tbl(['날짜 · Ngày','시각 · Giờ','공급업체 · NCC','t','차량 · Xe','계근표 · Phiếu'],R.slice(-20).reverse().map(x=>[dd(x.d),x.t,x.who,kg(x.kg),x.car,x.no])))||'<p class="empty">없음 · Không có</p>');
   [['products','제품 출고','Xuất TP'],['acid','황산','Axit'],['wood','우드칩','Dăm gỗ'],['sludge','슬러지 출고','Xuất bùn']].forEach(k=>{const a=S_[k[0]]||[];
-    hL+='<h3>'+k[1]+' · '+k[2]+' — '+a.length+'대 · '+kg(sum(a))+' t</h3>'+(tbl(['날짜 · Ngày','시각 · Giờ','업체 · Đối tác','t'],a.slice(-10).reverse().map(x=>[dd(x.d),x.t,x.who,kg(x.kg)]))||'<p class="empty">기초재고 뒤 기록 없음 · Chưa có từ đầu kỳ</p>');});
+    hL+='<h3>'+k[1]+' · '+k[2]+' — '+a.length+'대 · '+kg(sum(a))+' t</h3>'+(S_.pub?tbl(['날짜 · Ngày','시각 · Giờ','t'],a.slice(-10).reverse().map(x=>[dd(x.d),x.t,kg(x.kg)])):tbl(['날짜 · Ngày','시각 · Giờ','업체 · Đối tác','t'],a.slice(-10).reverse().map(x=>[dd(x.d),x.t,x.who,kg(x.kg)])))||'<p class="empty">기초재고 뒤 기록 없음 · Chưa có từ đầu kỳ</p>');});
   const lg=S_.log||[];hL+='<h3>시간별 운전 기록 (최근) · Nhật ký theo giờ — '+lg.length+'줄</h3>'+(tbl(['날짜','시각','T-100C m³','T-700 m³','T-200 m³','제품탱크 m³','EV %','R-110','R-120','EV 수분 %'],lg.slice(-8).reverse().map(x=>[dd(x.d),x.t,x.T100C,x.T700,x.T200,x.prod,x.ev,x.R110,x.R120,x.moist].map(v=>v==null?'—':v)))||'<p class="empty">기초재고 뒤 기록 없음 · Chưa có từ đầu kỳ</p>');
   const nd=Object.keys(window.SHEET_ACT).length;hL+='<p class="lbl">⑦·⑧에 들어간 날 · Số ngày vào ⑦⑧: '+nd+'일 (제품 생산·원료 투입은 탱크 높이 변화로 낸 추정값 · SX và NL nạp là ước tính từ mức bồn)</p>';
   if(L)L.innerHTML=hL;
