@@ -734,7 +734,7 @@ textarea.lvin{min-height:70px;font-family:var(--f-mono)}
 /* ================= constants ================= */
 const DT=60;                                   // sim step, s
 let BASE=(()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),6,0,0);})();          // 2026-12-02 06:00 = start of shift 1
-const RHO_P=0.9525, RHO_R=0.96, RHO_A=1.065, RHO_H2SO4=1.84, RHO_SL=1.05;
+const RHO_P=0.957, RHO_R=0.955, RHO_A=1.065, RHO_H2SO4=1.84, RHO_SL=1.05;
 const LIM={HI:87.5,HIHI:95,LO:12.5,T700LO:8.3,EVLO:18}; // HMI 2026-12-05: LI-100/300 ULW 7.0, ULA 7.6, LLW 1.0 m of 8 m; LI-700 LLW 0.5 of 6 m; LT-201 LLA 0.5 of 2.82 m
 const B=(ko,vi)=>({ko,vi});
 const OIL_T=108, OIL_M3=OIL_T/RHO_R, ACID_M3=12/RHO_A;        // batch 120 t = oil 108 t + acid solution 12 t (owner)
@@ -927,7 +927,7 @@ function cardProdQC(t){
   t.qc=m;const lim=mLim(),ok=m<=lim;
   addCard({key:'PQC_'+t.tag,kind:'op',role:'MGR',min:30,cat:'qc',ko:`제품 QC 출하 승인 · ${t.tag}`,vi:`Duyệt QC xuất hàng · ${t.tag}`,
     body:`<p>${f1(t.v)} m³ ≈ ${f1(t.v*RHO_P)} t · 안정화 ${SP.stab}h 후 칼피셔 · Karl Fischer sau ổn định ${SP.stab}h <span class="as">(가정 / Giả định)</span></p>
-      <p>수분 · Độ ẩm <b>${f2(m)}%</b> · 고객 ${MODE.grade} 기준 ≤${f2(lim)}% · 밀도 0.9525 g/cm³ (COA)</p>
+      <p>수분 · Độ ẩm <b>${f2(m)}%</b> · 고객 ${MODE.grade} 기준 ≤${f2(lim)}% · 밀도 0.957 (2026-12-07 측정 · đo)</p>
       <p class="rec ${ok?'':'bad'}">${ok?'권장: 출하 승인 · Khuyến nghị: duyệt xuất':'권장: 재처리 (수분만 → T-200) · Khuyến nghị: tái xử lý (chỉ ẩm → T-200)'}</p>`,
     def:ok?0:1,
     acts:[{ko:'출하 승인',vi:'Duyệt xuất',cls:'ok',fn:()=>{setPS(t,'REL');S.lastQC={tag:t.tag,m};logv('QC.PRODUCT.MOIST.'+t.tag,f2(m),'%');}},
@@ -970,7 +970,7 @@ function cardCentri(m3,t){const LB=S.lastBatch;const est=LB?clamp((LB.loss-LB.re
 function cardFill(r){
   addCard({key:'FILLSTART',kind:'op',min:10,cat:'fill',ko:`${r.tag} 투입 시작 승인 (원료 108 t + 산 12 t)`,vi:`Duyệt bắt đầu nạp ${r.tag} (dầu 108 t + axit 12 t)`,
     body:`<p>다른 반응기 가열 안 함 (보일러 1기 원칙) · Bồn kia không gia nhiệt. 원료 ${S.feedSrc||'—'} ${S.feedSrc?f0(TK[S.feedSrc].v):'—'} m³ · T-700 ${f1(TK['T-700'].v)} m³.</p>
-      <p>PLC: P-110 + P-710 기동, ${r.fcv} / ${r.fa} 열림. 기준 = T-100A/C 출하 유량 누계 ${r.fq} 112.5 m³ (108 t). · PLC bật P-110 + P-710, mở ${r.fcv}/${r.fa}; dừng khi tổng ${r.fq} = 108 t.</p>`,
+      <p>PLC: P-110 + P-710 기동, ${r.fcv} / ${r.fa} 열림. 기준 = T-100A/C 출하 유량 누계 ${r.fq} 113.1 m³ (108 t). · PLC bật P-110 + P-710, mở ${r.fcv}/${r.fa}; dừng khi tổng ${r.fq} = 108 t.</p>`,
     def:0,acts:[{ko:'투입 시작',vi:'Bắt đầu nạp',cls:'ok',fn:()=>{r.oil=0;r.acid=0;r.fqv=0;r.rawM=0;r.fillT=((S.ezFills&&S.ezFills.length)?S.ezFills.shift():OIL_M3)+((S.ezHeelRx&&!r.heelFilled)?S.ezHeelRx:0);setRx(r,'FILLING');logv(r.tag+'.FILL_START',1,'event');}}]});
 }
 function cardRB(r,kind){
@@ -1938,7 +1938,7 @@ const PLC=[
   ['2','현장: T-200 눈 확인|Hiện trường xem T-200','—','—','운전원2 · VH2'],['3','다음 배치 A1/B1 배출 시작 + 운전원 승인|Mẻ sau bắt đầu xả + duyệt','4단계부터 재시작|Chạy lại từ bước 4','시작 조건 다시 검사|Kiểm tra lại điều kiện','운전원1 · VH1']]},
  {id:'RX',t:B('반응기 배치 (R-110 예, R-120은 102/710B/RB-3·4/B1·B2)','Mẻ bồn phản ứng'),rows:[
   ['1','다른 반응기 투입·가열 아님 AND 앞 배치 T-200 이송 시작 AND T-700 >LO AND T-100A/C >LO|Bồn kia không nạp/gia nhiệt, mẻ trước đã xả','운전원 승인 → P-110 + P-710 기동, FCV-101 열림, FCV-710A 비율 (12 t : 108 t)|Duyệt → chạy P-110 + P-710, mở FCV','HARD: 반응기 1기만 (FCV-101·102 동시 열림 금지)|Chỉ 1 bồn','운전원1 · VH1'],
-  ['2','FQ-101 (T-100A/C 출하 누계) ≥112.5 m³ = 108 t|FQ-101 ≥108 t','P-110·P-710 정지, FCV 닫힘, AG-110 기동|Dừng bơm, khởi động AG-110','HARD: T-700 LO·계기공기 없음 → 정지|Dừng khi T-700 LO, mất khí','PLC'],
+  ['2','FQ-101 (T-100A/C 출하 누계) ≥113.1 m³ = 108 t|FQ-101 ≥108 t','P-110·P-710 정지, FCV 닫힘, AG-110 기동|Dừng bơm, khởi động AG-110','HARD: T-700 LO·계기공기 없음 → 정지|Dừng khi T-700 LO, mất khí','PLC'],
   ['3','현장: RB-1·RB-2 열기|Mở RB-1, RB-2','유효 교반 시간 적산 (TE-110 80–100℃일 때만)|Tính giờ khuấy khi 80–100℃','현장: >100℃ → RB 닫기 (PLC 못 닫음 → 자동 차단밸브 제안)|>100℃ đóng RB','운전원2 · VH2'],
   ['4','유효 교반 ≥5 h 또는 경과 10 h|Khuấy ≥5 h hoặc 10 h','AG-110 정지, 침전 타이머 시작, RB 닫기 요청|Dừng AG, bắt đầu lắng','—','PLC + 현장'],
   ['5','침전 ≥ SP (정상 20–25 h, 급할 때 8 h)|Lắng ≥ SP','T-200 확인 요청 (현장)|Yêu cầu xem T-200','현장: T-200 안 비면 A1 열기 금지|Cấm mở A1 khi T-200 chưa trống','운전원2 · VH2'],
@@ -1995,7 +1995,7 @@ const PROPS=[
 $('design').innerHTML=DES.map(d=>`<tr><td>${d[0]}</td><td class="${{a:'tag-a',o:'tag-o',f:'tag-f'}[d[1]]}">${{a:'자동 · Tự động',o:'승인 · Phê duyệt',f:'현장 · Hiện trường'}[d[1]]}</td><td>${d[2]==='—'?'—':ROLE[d[2]].ko}</td><td>${d[3]}</td></tr>`).join('');
 $('props').innerHTML=PROPS.map(p=>`<tr><td><span class="prop">제안 · Đề xuất</span> ${p[0]}</td><td>${p[1]}</td></tr>`).join('');
 const ASSUME=[
- '배치 120 t = 원료 108 t + 산 희석액 12 t (오너). 원료 밀도 0.96, 희석액 1.065 (가정) → 112.5 m³ + 11.3 m³. 제품 0.9525 (COA). · KL riêng là giả định.',
+ '배치 120 t = 원료 108 t + 산 희석액 12 t (오너). 원료 밀도 0.955, 제품 0.957 (2026-12-07 오너 측정표 · bảng đo của chủ), 희석액 1.065 (가정) → 113.1 m³ + 11.3 m³. · KL riêng là giả định.',
  '반응기는 한 번에 1기만 투입·가열 (오너). 다음 투입은 앞 배치가 T-200으로 이송을 시작한 뒤 (오너 설명); "침전 시작 후" 규칙은 검토용. A1 몫 80%, 배출 속도 A1 25 · A2 10 · 바닥 20 m³/h (가정, 중력).',
  '반응기 직접 스팀: RB 열림 +8℃/h, 조금 열림 +0.75℃/h, 열손실 0.012×(T−32)℃/h, 스팀 0.8 / 0.15 t/h (가정). HE-200B 예열 SP 90℃ (가정, 자료 70–100℃).',
  '손실: 침전 ≥20 h → 총 7% − 회수 2% = 순 5% (오너). 8 h → 총 10% → 순 8% (자료 7–9%의 중간). 그 사이 직선 (가정). 침전물 1%p 늘면 총 손실 +1.3%p (가정).',
@@ -2846,7 +2846,7 @@ function frame(now){const dt=Math.min(0.25,(now-last)/1000);last=now;
   if(now-lastR>250){render();lastR=now;}requestAnimationFrame(frame);}
 
 /* N. Google sheet layer (inside the main scope: uses $, TK, SP, RHO_R, runLive, ezAuto, lkRender) */
-window.SHEET={"syncedAt":"2026-12-09 10:01","sheet":{"id":"1eZGBuUcu2IQPutG4Hyt0hWTwHkW9HRc5-CcQ7j5WKu4","title":"VIKO 생산·입출고 통합 2026"},"receiptsFrom":"2026-12-05","baseline":{"at":"2026-12-07T14:00","source":"owner measurement sheet photo 2026-12-07 14:00 (Downloads\\기초재고_2026-12-07_1400.png)","tanks":{"R-110":26.5,"R-120":91.01,"T-200":0,"T-100C":1.5,"T-100A":0.1,"T-400":1.73,"T-500":0.58,"T-600":1.16,"EV-200":0,"T-300A":3,"T-100B":0},"totals_t":{"raw":117.05,"product":2.87,"all":119.92}},"receipts":[{"d":"2026-12-05","t":"11:40","kg":29110,"water":0.41,"sed":3.2},{"d":"2026-12-07","t":"16:21","kg":35380,"water":0.54,"sed":3.73},{"d":"2026-12-07","t":"19:11","kg":33980,"water":0.54,"sed":2.57},{"d":"2026-12-08","t":"09:25","kg":33250,"water":0.45,"sed":3.7},{"d":"2026-12-08","t":"11:51","kg":35230,"water":0.42,"sed":3.6},{"d":"2026-12-08","t":"14:55","kg":34850,"water":0.28,"sed":3.74},{"d":"2026-12-08","t":"18:15","kg":35210,"water":0.37,"sed":3.29}],"products":[],"acid":[],"wood":[],"sludge":[],"log":[{"d":"2026-12-07","t":"17:55","T100C":63.8,"T700":36.1,"T200":null,"prod":null,"ev":null,"R110":null,"R120":null,"moist":null,"vac":null,"evT":null},{"d":"2026-12-07","t":"22:00","T100C":6.4,"T700":30.6,"T200":null,"prod":null,"ev":null,"R110":null,"R120":null,"moist":null,"vac":null,"evT":null},{"d":"2026-12-08","t":"10:00","T100C":170.8,"T700":30.7,"T200":null,"prod":null,"ev":null,"R110":137.3,"R120":null,"moist":null,"vac":null,"evT":null},{"d":"2026-12-08","t":"21:45","T100C":33.5,"T700":18.5,"T200":null,"prod":null,"ev":null,"R110":null,"R120":null,"moist":null,"vac":null,"evT":null}],"daily":{"2026-12-07":{"date":"2026-12-07","src":"sheet","raw_in_t":69.36,"trucks_in":2,"T100C_m":0.09,"raw_fed_t":64.656,"log_rows":2,"estimated":true},"2026-12-08":{"date":"2026-12-08","src":"sheet","raw_in_t":138.54,"trucks_in":4,"T100C_m":0.47,"raw_fed_t":112.524,"log_rows":2,"estimated":true}},"pub":true};
+window.SHEET={"syncedAt":"2026-12-09 15:08","sheet":{"id":"1eZGBuUcu2IQPutG4Hyt0hWTwHkW9HRc5-CcQ7j5WKu4","title":"VIKO 생산·입출고 통합 2026"},"receiptsFrom":"2026-12-05","baseline":{"at":"2026-12-07T14:00","source":"owner measurement sheet photo 2026-12-07 14:00 (Downloads\\기초재고_2026-12-07_1400.png)","tanks":{"R-110":26.5,"R-120":91.01,"T-200":0,"T-100C":1.5,"T-100A":0.1,"T-400":1.73,"T-500":0.58,"T-600":1.16,"EV-200":0,"T-300A":3,"T-100B":0},"totals_t":{"raw":117.05,"product":2.87,"all":119.92}},"receipts":[{"d":"2026-12-05","t":"11:40","kg":29110,"water":0.41,"sed":3.2},{"d":"2026-12-07","t":"16:21","kg":35380,"water":0.54,"sed":3.73},{"d":"2026-12-07","t":"19:11","kg":33980,"water":0.54,"sed":2.57},{"d":"2026-12-08","t":"09:25","kg":33250,"water":0.45,"sed":3.7},{"d":"2026-12-08","t":"11:51","kg":35230,"water":0.42,"sed":3.6},{"d":"2026-12-08","t":"14:55","kg":34850,"water":0.28,"sed":3.74},{"d":"2026-12-08","t":"18:15","kg":35210,"water":0.37,"sed":3.29}],"products":[],"acid":[],"wood":[],"sludge":[],"log":[{"d":"2026-12-07","t":"17:55","T100C":63.8,"T700":36.1,"T200":null,"prod":null,"ev":null,"R110":null,"R120":null,"moist":null,"vac":null,"evT":null},{"d":"2026-12-07","t":"22:00","T100C":6.4,"T700":30.6,"T200":null,"prod":null,"ev":null,"R110":null,"R120":null,"moist":null,"vac":null,"evT":null},{"d":"2026-12-08","t":"10:00","T100C":170.8,"T700":30.7,"T200":null,"prod":null,"ev":null,"R110":137.3,"R120":null,"moist":null,"vac":null,"evT":null},{"d":"2026-12-08","t":"21:45","T100C":33.5,"T700":18.5,"T200":null,"prod":null,"ev":null,"R110":null,"R120":null,"moist":null,"vac":null,"evT":null}],"daily":{"2026-12-07":{"date":"2026-12-07","src":"sheet","raw_in_t":69.36,"trucks_in":2,"T100C_m":0.09,"raw_fed_t":64.68,"log_rows":2,"estimated":true},"2026-12-08":{"date":"2026-12-08","src":"sheet","raw_in_t":138.54,"trucks_in":4,"T100C_m":0.47,"raw_fed_t":112.66,"log_rows":2,"estimated":true}},"pub":true};
 window.SHEET_ACT=(function(){const o={};const b=window.SHEET.baseline;if(!b)return o;for(const d in window.SHEET.daily)if(d>=String(b.at).slice(0,10))o[d]=window.SHEET.daily[d];return o;})();
 (function(){
 const S_=window.SHEET,kg=v=>(v/1000).toLocaleString('ko-KR',{maximumFractionDigits:2}),e_=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
